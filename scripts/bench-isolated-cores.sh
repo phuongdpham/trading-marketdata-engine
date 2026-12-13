@@ -48,13 +48,17 @@ echo "Kernel nohz_full CPUs (/sys/.../nohz_full): ${NOHZ_RAW:-<none>}"
 
 if [[ ${#ISOLATED_CPUS[@]} -ge 5 ]]; then
     MODE_LABEL="KERNEL-ISOLATED (isolcpus active)"
-    SELECTED=("${ISOLATED_CPUS[@]:0:5}")
+    if [[ -n "${ISOL_CPUS:-}" ]]; then
+        mapfile -t SELECTED < <(expand_cpulist "${ISOL_CPUS}")
+    else
+        SELECTED=("${ISOLATED_CPUS[@]:0:5}")
+    fi
 else
     MODE_LABEL="BEST-EFFORT PHYSICAL-CORE PINNING (no host isolcpus active)"
     if [[ "${REQUIRE_ISOL}" == "1" ]]; then
         echo "ERROR: --require-isolcpus set, but fewer than 5 isolated CPUs are configured." >&2
         echo "Boot Linux host with e.g.:" >&2
-        echo "  isolcpus=managed_irq,domain,3-7 nohz_full=3-7 rcu_nocbs=3-7 intel_idle.max_cstate=0" >&2
+        echo "  isolcpus=domain,managed_irq,3-7,11-15 nohz_full=3-7,11-15 rcu_nocbs=3-7,11-15 irqaffinity=0-2,8-10" >&2
         exit 1
     fi
     if [[ -n "${ISOL_CPUS:-}" ]]; then
@@ -83,7 +87,9 @@ echo "Pin map (5 distinct physical cores, zero HT sibling overlap):"
 echo "  aeronmd conductor=${COND_CPU} | sender=${SEND_CPU} | receiver=${RECV_CPU} | producer=${PUB_CPU} | probe=${SUB_CPU}"
 if [[ ${#ISOLATED_CPUS[@]} -lt 5 ]]; then
     echo "Tip: for zero nonvoluntary context switches on bare-metal Linux, add to kernel cmdline:"
-    echo "  isolcpus=managed_irq,domain,${COND_CPU}-${SUB_CPU} nohz_full=${COND_CPU}-${SUB_CPU} rcu_nocbs=${COND_CPU}-${SUB_CPU} intel_idle.max_cstate=0"
+    echo "  isolcpus=domain,managed_irq,${COND_CPU}-${SUB_CPU} nohz_full=${COND_CPU}-${SUB_CPU} rcu_nocbs=${COND_CPU}-${SUB_CPU} irqaffinity=0-2"
+elif ! grep -q "irqaffinity=" /proc/cmdline 2>/dev/null; then
+    echo "Note: irqaffinity= not set in /proc/cmdline; unmanaged PCIe IRQs (GPU/USB/audio) may still hit isolated cores."
 fi
 echo ""
 

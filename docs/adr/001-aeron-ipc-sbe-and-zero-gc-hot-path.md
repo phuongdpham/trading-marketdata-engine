@@ -43,7 +43,7 @@ This decoupling supports a 3-stage operational evolution with **zero application
 | Stage | Environment | Media Driver & Transport | Latency / Isolation Profile |
 |---|---|---|---|
 | 1 | Dev / Single-Host (this repo) | Embedded/local Java `ArchivingMediaDriver` (`ThreadingMode.DEDICATED` for benchmarks) + `aeron:ipc` / UDP loopback | Sub-microsecond local IPC; zero external binaries |
-| 2 | Standard Cross-Host / Out-of-Process Production (verified locally via `scripts/build-aeronmd.sh`) | Standalone **C Media Driver** (`aeronmd` `1.54.3`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) | Network I/O isolated from JVM GC; verified on 1M-event IPC with unmodified Java (`116 ns` wire p50 / `0` GC) and separate-process Rust (`101 ns` wire p50 / `182 ns` p99 / `43.1 us` p99.999 / `3.3 MB` VmRSS) |
+| 2 | Standard Cross-Host / Out-of-Process Production (verified locally via `scripts/build-aeronmd.sh` & `scripts/bench-isolated-cores.sh`) | Standalone **C Media Driver** (`aeronmd` `1.54.3`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) + host `isolcpus` / `nohz_full` / `rcu_nocbs` / `irqaffinity` | Network I/O isolated from JVM GC; verified on 1M-event IPC with unmodified Java (`116 ns` wire p50 / `0` GC) and Rust on bare-metal `isolcpus` (`nonvol = 0`, `96–105 ns` wire p50, `167–168 ns` p99, `9.05 us` scheduled p99.999, `11.19 us` max across 1M events, `3.3–3.5 MB` VmRSS) |
 | 3 | Co-located HFT Production | C Media Driver with **OpenOnload (`LD_PRELOAD`)** on Solarflare NICs or **Aeron Premium (DPDK / `ef_vi`)** | `<15 us` cross-host p99; eliminates kernel syscalls, socket buffer copies, and softirq jitter |
 
 ## Consequences

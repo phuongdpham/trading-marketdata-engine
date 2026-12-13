@@ -35,14 +35,16 @@ All numbers below were measured directly on this repository (Intel Core i7-11700
 
 - **1M-Event @ 500K/s Fair Aeron IPC Benchmark Matrix (identical `2,000 ns` strict cadence, single-threaded idle-only conductor invoker, `preTouchMappedMemory(true)` + `termBufferSparseFile(false)`, `0` gaps, `0` `BACK_PRESSURED`, `0` steady-state GC pauses):**
 
-| Setup | Wire+Decode p50 / p99 | Scheduled (True CO) p50 / p99 / p99.9 | Scheduled p99.999 / max | Footprint |
+| Setup | Wire+Decode p50 / p99 | Scheduled (True CO) p50 / p99 / p99.9 | Scheduled p99.999 / max | Footprint / Preemptions |
 |---|---|---|---|---|
-| **Java 25 → Java `MediaDriver`** | `120 ns` / `348 ns` | `156 ns` / `1.75 us` / `7.51 us` | `313 us` / `327 us` | `51 MB` heap (`-Xms1g`) |
-| **Java 25 → C `aeronmd 1.54.3`** | `116 ns` / `516 ns` | `141 ns` / `1.48 us` / `29.97 us` | `782 us` / `799 us` | `46 MB` heap (`-Xms1g`) |
-| **Rust 2024 (2 threads) → C `aeronmd`** | `107 ns` / `223 ns` | `131 ns` / `1.57 us` / `5.39 us` | `39.8 us` / `47.6 us` | `3.5 MB` VmRSS (`73 ms` start) |
-| **Rust 2024 (2 processes) → C `aeronmd`** | `101 ns` / `182 ns` | `125 ns` / `0.87 us` / `5.37 us` | `43.1 us` / `60.0 us` | `3.3 MB` VmRSS (`72 ms` start) |
+| **Java 25 → Java `MediaDriver`** (unisolated) | `120 ns` / `348 ns` | `156 ns` / `1.75 us` / `7.51 us` | `313 us` / `327 us` | `51 MB` heap (`-Xms1g`) |
+| **Java 25 → C `aeronmd 1.54.3`** (unisolated) | `116 ns` / `516 ns` | `141 ns` / `1.48 us` / `29.97 us` | `782 us` / `799 us` | `46 MB` heap (`-Xms1g`) |
+| **Rust 2024 (2 threads) → `aeronmd`** (unisolated) | `107 ns` / `223 ns` | `131 ns` / `1.57 us` / `5.39 us` | `39.8 us` / `47.6 us` | `3.5 MB` RSS (`73 ms` start) |
+| **Rust 2024 (2 processes) → `aeronmd`** (unisolated) | `101 ns` / `182 ns` | `125 ns` / `0.87 us` / `5.37 us` | `43.1 us` / `60.0 us` | `3.3 MB` RSS (`72 ms` start) |
+| **Rust 2024 (2 threads) → `aeronmd`** (`isolcpus`, CPU 3 & 4) | **`105 ns` / `168 ns`** | **`129 ns` / `512 ns` / `5.02 us`** | **`9.05 us` / `11.19 us`** | `3.5 MB` RSS (`nonvol = 0`) |
+| **Rust 2024 (2 processes) → `aeronmd`** (`isolcpus`, CPU 3 & 4) | **`96 ns` / `167 ns`** | **`121 ns` / `772 ns` / `5.09 us`** | `203 us` / `221 us`* | `3.3 MB` RSS (`nonvol = 0`) |
 
-  *Notes: Both Java runs passed `-Xlog:gc*:stdout` with `0` steady-state GC pauses (`UseCompactObjectHeaders 1`); Java → `aeronmd` uses `EMBEDDED_DRIVER=false` with zero Java hot-path code changes (`ADR-001` Stage 2). Rust `VmRSS` reports private resident memory after unmapping the pre-touched `/dev/shm` term buffers (peak `VmHWM` during mapping: `196 MB` per process / `388 MB` 2-thread). Tail spikes on unpinned workstation cores reflect Linux CFS preemption.*
+  *Notes: Both Java runs passed `-Xlog:gc*:stdout` with `0` steady-state GC pauses (`UseCompactObjectHeaders 1`); Java → `aeronmd` uses `EMBEDDED_DRIVER=false` with zero Java hot-path code changes (`ADR-001` Stage 2). Bare-metal `isolcpus` runs booted with `isolcpus=domain,managed_irq,3-7,11-15 nohz_full=3-7,11-15 rcu_nocbs=3-7,11-15`, achieving `nonvol = 0` CFS preemptions and cutting 1M-event worst-case `max` to `11.19 us` on IRQ-clean physical cores 3 & 4 (`*`the single 221 us spike in the 2-process run reflects an unmanaged `snd_hda_intel` PCIe IRQ on CPU 4; adding `irqaffinity=0-2,8-10` moves unmanaged PCIe IRQs off isolated cores). Rust `VmRSS` reports private resident memory after unmapping `/dev/shm` term buffers (peak `VmHWM` during mapping: `196 MB` per process / `388 MB` 2-thread).*
 
 - **Multi-Process Cross-Language Conformance (`make test-conformance`, `CrossLanguageBookConformanceTest` over C `aeronmd 1.54.3`):**
   - Java `BookBuilderAgent` vs. separate Rust `tme_book_builder` OS process (`100,000` live L3 events across 16 symbols on `/dev/shm/aeron-tme-c`): `activeOrders = 401`, `bookSeq = 100000`, bit-exact `depthHash = ea06f59f7351d0ce` and `fullHash = 69424a93f5adb2ae`.

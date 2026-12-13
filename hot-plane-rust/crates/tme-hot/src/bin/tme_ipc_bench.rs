@@ -312,7 +312,8 @@ fn run_probe(
 
     while !assembler.handler().is_done() {
         let frags = assembler.poll(&sub, 16)?;
-        if steady_cs_before.is_none() && assembler.handler().received >= WARMUP_EVENTS {
+        if steady_cs_before.is_none() && assembler.handler().received >= WARMUP_EVENTS / 2 {
+            // Snapshot context switches mid-warmup so zero /proc syscalls run during steady state.
             let (_, _, v, nv) = read_proc_stats();
             steady_cs_before = Some((v, nv));
         }
