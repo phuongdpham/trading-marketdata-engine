@@ -28,7 +28,7 @@ We also need a clean boundary between application logic and the Aeron Media Driv
 ### 3. Zero-Copy Binary Contract (`sbe-tool:1.42.1`)
 - `schemas/sbe/marketdata.xml` defines all L3 ITCH, L1/L2 normalized book, and trigger messages using little-endian fixed-point `int64` ticks (`10^-4`) and integer `int64` lots.
 - `FeedHandlerAgent` publishes directly into Aeron term buffers via `ExclusivePublication.tryClaim(length, bufferClaim)`, wrapping the SBE flyweight directly over `bufferClaim.buffer()` at `bufferClaim.offset()`. Zero intermediate `byte[]` copies.
-- The same schema generates zero-allocation Go flyweights (`-Dsbe.target.language=Golang -Dsbe.go.generate.generate.flyweights=true`) into `warm-plane/pkg/sbe/`, verified bit-for-bit by a Java-to-Go golden fixture test.
+- The same schema generates zero-allocation Go flyweights (`-Dsbe.target.language=Golang -Dsbe.go.generate.generate.flyweights=true`) into `warm-plane/pkg/sbe/` and `#![forbid(unsafe_code)]` Rust flyweights (`-Dsbe.target.language=Rust`) into `hot-plane-rust/crates/com_tme_sbe/`, both verified bit-for-bit against Java's golden binary fixtures.
 
 ### 4. Locked Transport & Backpressure Configuration
 - **Stream 1001 (`aeron:ipc?term-length=64m`):** Direct `/dev/shm` IPC from `FeedHandlerAgent` to local HFT subscribers (`HftProbeAgent`), bypassing the kernel network stack.
@@ -43,7 +43,7 @@ This decoupling supports a 3-stage operational evolution with **zero application
 | Stage | Environment | Media Driver & Transport | Latency / Isolation Profile |
 |---|---|---|---|
 | 1 | Dev / Single-Host (this repo) | Embedded/local Java `ArchivingMediaDriver` (`ThreadingMode.DEDICATED` for benchmarks) + `aeron:ipc` / UDP loopback | Sub-microsecond local IPC; zero external binaries |
-| 2 | Standard Cross-Host Production | Standalone **C Media Driver** (`aeronmd`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) | Network I/O isolated completely from JVM GC pauses |
+| 2 | Standard Cross-Host / Out-of-Process Production (verified locally via `scripts/build-aeronmd.sh`) | Standalone **C Media Driver** (`aeronmd` `1.54.3`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) | Network I/O isolated from JVM GC; verified on 1M-event IPC with unmodified Java (`116 ns` wire p50 / `0` GC) and separate-process Rust (`101 ns` wire p50 / `182 ns` p99 / `43.1 us` p99.999 / `3.3 MB` VmRSS) |
 | 3 | Co-located HFT Production | C Media Driver with **OpenOnload (`LD_PRELOAD`)** on Solarflare NICs or **Aeron Premium (DPDK / `ef_vi`)** | `<15 us` cross-host p99; eliminates kernel syscalls, socket buffer copies, and softirq jitter |
 
 ## Consequences

@@ -27,6 +27,27 @@ jobs:
         working-directory: hot-plane
         run: ./gradlew generateSbe test
 
+  hot-plane-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust stable & clippy
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hot-plane-rust -> target
+
+      - name: Clippy & test Rust Hot-Plane
+        working-directory: hot-plane-rust
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
   warm-plane:
     runs-on: ubuntu-latest
     steps:

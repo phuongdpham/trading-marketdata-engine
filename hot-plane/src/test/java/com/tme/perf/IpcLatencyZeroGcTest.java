@@ -39,15 +39,19 @@ class IpcLatencyZeroGcTest {
 
     @Test
     void oneMillionEventsOverAeronIpcAchievesZeroSteadyStateGc(@TempDir final Path tempDir) throws Exception {
-        final String aeronDir = tempDir.resolve("aeron-ipc-bench").toString();
-        final DriverConfig config = new DriverConfig(aeronDir, true, true);
+        final DriverConfig envCfg = DriverConfig.fromEnvironment();
+        final boolean embedded = envCfg.embeddedDriver();
+        final String aeronDir = embedded
+            ? tempDir.resolve("aeron-ipc-bench").toString()
+            : envCfg.aeronDir();
+        final DriverConfig config = new DriverConfig(aeronDir, embedded, true);
         final List<GarbageCollectorMXBean> gcBeans = ManagementFactory.getGarbageCollectorMXBeans();
 
         // Both producer and probe use dedicated single-threaded Aeron clients (useConductorAgentInvoker + NoOpLock)
-        // with preTouchMappedMemory(true) and termBufferSparseFile(false) per official Aeron Best Practices
-        // Unmodified DEDICATED MediaDriver (all 3 driver threads BusySpin, apples-to-apples with Phase 1)
-        try (MediaDriver driver = MediaDriver.launch(config.newMediaDriverContext(true));
-             Aeron pubAeron = Aeron.connect(config.newSingleThreadedAeronContext());
+        // with preTouchMappedMemory(true) and termBufferSparseFile(false) per official Aeron Best Practices.
+        // Supports EMBEDDED_DRIVER=false + AERON_DIR to benchmark unmodified Java clients against external C aeronmd.
+        final MediaDriver driver = embedded ? MediaDriver.launch(config.newMediaDriverContext(true)) : null;
+        try (Aeron pubAeron = Aeron.connect(config.newSingleThreadedAeronContext());
              Aeron subAeron = Aeron.connect(config.newSingleThreadedAeronContext());
              ExclusivePublication ipcPub = pubAeron.addExclusivePublication(
                  AeronChannels.L3_IPC_CHANNEL, AeronChannels.L3_IPC_STREAM_ID);
@@ -140,12 +144,13 @@ class IpcLatencyZeroGcTest {
             final Histogram sched = probe.scheduledHistogram();
 
             System.out.printf(
-                "=== Fair Aeron IPC Benchmark (1M events, unmodified DEDICATED BusySpin, NoOpLock+IdleInvoker, preTouch+nonSparse) ===%n"
+                "=== Fair Aeron IPC Benchmark (1M events, %s, NoOpLock+IdleInvoker, preTouch+nonSparse) ===%n"
                     + "Duration: %.3f s | Throughput: %,.0f events/s | Gaps: %d | BACK_PRESSURED: %d | ADMIN_ACTION: %d%n"
                     + "Steady-State GC Pauses: %d (total GC time: %d ms)%n"
                     + "Wire+Decode (recv - sendNs) [ns]:      p50=%,d | p99=%,d | p99.9=%,d | p99.999=%,d | max=%,d%n"
                     + "Wire CO-Corrected (2us) [ns]:          p50=%,d | p99=%,d | p99.9=%,d | p99.999=%,d | max=%,d%n"
                     + "End-to-End Scheduled (true CO) [ns]:   p50=%,d | p99=%,d | p99.9=%,d | p99.999=%,d | max=%,d%n",
+                embedded ? "embedded Java DEDICATED BusySpin" : "external C aeronmd (" + aeronDir + ")",
                 durationSec,
                 throughput,
                 probe.sequenceGaps(),
@@ -170,6 +175,10 @@ class IpcLatencyZeroGcTest {
                 sched.getMaxValue());
 
             assertEquals(0L, steadyGcCount, "Expected 0 GC pauses during steady-state 1M-event IPC run");
+        } finally {
+            if (driver != null) {
+                driver.close();
+            }
         }
     }
 

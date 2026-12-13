@@ -2,7 +2,7 @@
 
 Hybrid ultra-low-latency market data pipeline and price-indexed conditional order engine implementing the **Three Speed Planes** pattern:
 
-- **Hot Plane (Java 25 LTS + Aeron `1.54.3` / Agrona / SBE `1.42.1`):** MoldUDP64 ingress with unicast NAK and buffer-live-before-snapshot recovery, zero-copy `ExclusivePublication.tryClaim` SBE publishing, `ArchivingMediaDriver` local recording, zero-allocation L3/L2 order book with official `ReplayMerge`, and Coordinated-Omission-aware `HdrHistogram` probing.
+- **Hot Plane (Java 25 LTS + Rust 2024 + Aeron `1.54.3` / `aeronmd` / SBE `1.42.1`):** MoldUDP64 ingress with unicast NAK and buffer-live-before-snapshot recovery, zero-copy `tryClaim` SBE publishing, `ArchivingMediaDriver` local recording & standalone C `aeronmd`, zero-allocation L3/L2 order book with official `ReplayMerge` & `PersistentSubscription`, plus a `#![forbid(unsafe_code)]` Rust 2024 sibling (`hot-plane-rust/`, `rusteron-client`) sharing the exact same `/dev/shm` `AERON_DIR` and SBE wire contract.
 - **Golden Seam (`EgressBridgeAgent` -> Redpanda):** Archive live-tailing replay of normalized L1/L2 SBE updates (`Stream 2001`) using `ControlledFragmentAssembler` returning `Action.ABORT` under Kafka backpressure so Hot-Plane latency and throughput stay isolated during broker outages.
 - **Warm Plane (Go `1.27` + `franz-go` + generic `google/btree`):** Partition-pinned (`1 Kafka partition = 1 goroutine`, zero RxGo, zero inter-stage channels) `O(log M + K)` dual price-bucket conditional order engine with Stop-Market, Stop-Limit, OCO, Gap-Down Cascade, Compound Rule Anchoring, deterministic `{order_id}:{source_book_seq}` idempotency, and an `O(clients * symbols)` conflated ticker plant.
 
@@ -31,13 +31,23 @@ For detailed Level 1–3 architecture, threading/memory layout, and failure reco
 
 All numbers below were measured directly on this repository (Intel Core i7-11700K @ 3.60 GHz, Linux, OpenJDK 27 running Java 25 LTS bytecode with `-XX:+UseCompactObjectHeaders`, Go 1.27):
 
-### Hot Plane (`hot-plane/`)
+### Hot Plane (`hot-plane/` & `hot-plane-rust/`)
 
-- **1M-Event Aeron IPC Benchmark (`./gradlew ipcLatencyBench`, unmodified `ThreadingMode.DEDICATED` `BusySpinIdleStrategy`, `NoOpLock` + idle `AgentInvoker`, `preTouchMappedMemory` + `termBufferSparseFile(false)`, `-Xlog:gc*:stdout`):**
-  - Throughput: `500,006 events/s` (`2.000 s`, `0` sequence gaps, `0` `BACK_PRESSURED`, `1` `ADMIN_ACTION` term rollover)
-  - Steady-State GC Pauses: `0` (`0 ms`, `UseCompactObjectHeaders 1`)
-  - **Wire + Decode (`recv - actualSendNs`):** `p50 = 123 ns`, `p99 = 507 ns` (`0.51 us`), `p99.9 = 10,255 ns`, `p99.999 = 199,039 ns`, `max = 217,855 ns`
-  - **End-to-End Scheduled / True CO (`recv - scheduledNs`, strict `2,000 ns` cadence, never reset):** `p50 = 160 ns`, `p99 = 2,785 ns` (`2.79 us`), `p99.9 = 24,687 ns`, `p99.999 = 290,559 ns`, `max = 300,543 ns` (tail spikes at `p99.999` reflect unpinned Linux CFS preemption across 5 busy-spinning threads on a shared workstation).
+- **1M-Event @ 500K/s Fair Aeron IPC Benchmark Matrix (identical `2,000 ns` strict cadence, single-threaded idle-only conductor invoker, `preTouchMappedMemory(true)` + `termBufferSparseFile(false)`, `0` gaps, `0` `BACK_PRESSURED`, `0` steady-state GC pauses):**
+
+| Setup | Wire+Decode p50 / p99 | Scheduled (True CO) p50 / p99 / p99.9 | Scheduled p99.999 / max | Footprint |
+|---|---|---|---|---|
+| **Java 25 → Java `MediaDriver`** | `120 ns` / `348 ns` | `156 ns` / `1.75 us` / `7.51 us` | `313 us` / `327 us` | `51 MB` heap (`-Xms1g`) |
+| **Java 25 → C `aeronmd 1.54.3`** | `116 ns` / `516 ns` | `141 ns` / `1.48 us` / `29.97 us` | `782 us` / `799 us` | `46 MB` heap (`-Xms1g`) |
+| **Rust 2024 (2 threads) → C `aeronmd`** | `107 ns` / `223 ns` | `131 ns` / `1.57 us` / `5.39 us` | `39.8 us` / `47.6 us` | `3.5 MB` VmRSS (`73 ms` start) |
+| **Rust 2024 (2 processes) → C `aeronmd`** | `101 ns` / `182 ns` | `125 ns` / `0.87 us` / `5.37 us` | `43.1 us` / `60.0 us` | `3.3 MB` VmRSS (`72 ms` start) |
+
+  *Notes: Both Java runs passed `-Xlog:gc*:stdout` with `0` steady-state GC pauses (`UseCompactObjectHeaders 1`); Java → `aeronmd` uses `EMBEDDED_DRIVER=false` with zero Java hot-path code changes (`ADR-001` Stage 2). Rust `VmRSS` reports private resident memory after unmapping the pre-touched `/dev/shm` term buffers (peak `VmHWM` during mapping: `196 MB` per process / `388 MB` 2-thread). Tail spikes on unpinned workstation cores reflect Linux CFS preemption.*
+
+- **Multi-Process Cross-Language Conformance (`make test-conformance`, `CrossLanguageBookConformanceTest` over C `aeronmd 1.54.3`):**
+  - Java `BookBuilderAgent` vs. separate Rust `tme_book_builder` OS process (`100,000` live L3 events across 16 symbols on `/dev/shm/aeron-tme-c`): `activeOrders = 401`, `bookSeq = 100000`, bit-exact `depthHash = ea06f59f7351d0ce` and `fullHash = 69424a93f5adb2ae`.
+  - 4-process pipeline (`Java ExchangeSim` + `C aeronmd` + `Rust tme_feed_handler` + `Rust tme_book_builder`, `10,000` events with 5 drops + 3 reorders): `5/5` unicast NAKs served, `0` backpressure, bit-exact `depthHash = 7bbfeee4b0bdf830` and `fullHash = 3f747478fddce28a`.
+  - Rust SBE golden fixtures (`sbe_golden_fixtures`): all 7 Java binary fixtures decoded and round-trip re-encoded byte-for-byte identically (`#![forbid(unsafe_code)]`).
 - **Gap Recovery (`GapRecoveryIntegrationTest`):**
   - Small gap (5 dropped + 3 reordered packets): `5/5` unicast NAKs served, `0` downstream gaps, bit-exact final book hash (`7ad3414a1f352c74`).
   - Large gap (250 consecutive drops): `1` TCP snapshot via buffer-live-before-snapshot, `0` missed updates, bit-exact final depth hash (`b162496b3042b0c8`).
@@ -78,16 +88,22 @@ All numbers below were measured directly on this repository (Intel Core i7-11700
 ## Quickstart
 
 ```bash
-# 1. Generate Java + Go SBE flyweights from schemas/sbe/marketdata.xml & run all unit/integration tests
+# 1. Generate Java + Go + Rust SBE flyweights from schemas/sbe/marketdata.xml & run all unit/integration tests
 make test-all
 
-# 2. Run Hot-Plane 1M-event Aeron IPC latency + zero-GC benchmark
-make bench-hot
+# 2. Build standalone C aeronmd 1.54.3 & run multi-process Java vs Rust bit-exact conformance
+make test-conformance
 
-# 3. Run Warm-Plane 1M & 2M standing-order Go benchmarks (O(log M + K) vs O(N))
+# 3. Run fair 1M-event Aeron IPC benchmarks (Java embedded, Java -> aeronmd, Rust threads & 2-process -> aeronmd)
+make bench-hot
+make bench-hot-aeronmd
+make bench-rust
+make bench-rust-multiprocess
+
+# 4. Run Warm-Plane 1M & 2M standing-order Go benchmarks (O(log M + K) vs O(N))
 make bench-warm
 
-# 4. Start Redpanda (16-partition topics) and run live chaos tests
+# 5. Start Redpanda (16-partition topics) and run live chaos tests
 make up
 make test-kafka-outage
 make test-rebalance

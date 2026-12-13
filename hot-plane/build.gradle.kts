@@ -56,6 +56,8 @@ val sbeSchemaFile = rootProject.file("../schemas/sbe/marketdata.xml")
 val generatedJavaSbeDir = layout.buildDirectory.dir("generated/sources/sbe/java/main")
 val generatedGoSbeRootDir = rootProject.file("../warm-plane/pkg")
 val generatedGoSbeDir = rootProject.file("../warm-plane/pkg/sbe")
+val generatedRustSbeRootDir = rootProject.file("../hot-plane-rust/crates")
+val generatedRustSbeDir = rootProject.file("../hot-plane-rust/crates/com_tme_sbe")
 
 sourceSets {
     main {
@@ -97,10 +99,26 @@ val generateGoSbe = tasks.register<JavaExec>("generateGoSbe") {
     args = listOf(sbeSchemaFile.absolutePath)
 }
 
+val generateRustSbe = tasks.register<JavaExec>("generateRustSbe") {
+    group = "code generation"
+    description = "Generate Rust SBE flyweight crate from schemas/sbe/marketdata.xml"
+    classpath = sbeTool
+    mainClass.set("uk.co.real_logic.sbe.SbeTool")
+    inputs.file(sbeSchemaFile)
+    outputs.dir(generatedRustSbeDir)
+    jvmArgs = requiredJvmArgs
+    systemProperties(
+        "sbe.target.language" to "Rust",
+        "sbe.output.dir" to generatedRustSbeRootDir.absolutePath,
+        "sbe.rust.crate.version" to "0.1.0"
+    )
+    args = listOf(sbeSchemaFile.absolutePath)
+}
+
 val generateSbe = tasks.register("generateSbe") {
     group = "code generation"
-    description = "Generate Java and Go SBE codecs"
-    dependsOn(generateJavaSbe, generateGoSbe)
+    description = "Generate Java, Go, and Rust SBE codecs"
+    dependsOn(generateJavaSbe, generateGoSbe, generateRustSbe)
 }
 
 tasks.named("compileJava") {
@@ -108,7 +126,7 @@ tasks.named("compileJava") {
 }
 
 tasks.withType<JavaExec>().configureEach {
-    if (name != "generateJavaSbe" && name != "generateGoSbe") {
+    if (name != "generateJavaSbe" && name != "generateGoSbe" && name != "generateRustSbe") {
         jvmArgs(requiredJvmArgs)
     }
 }
@@ -161,8 +179,24 @@ val kafkaOutageTest = tasks.register<Test>("kafkaOutageTest") {
     outputs.upToDateWhen { false }
 }
 
+val rustConformanceTest = tasks.register<Test>("rustConformanceTest") {
+    group = "verification"
+    description = "Run multi-process Java vs Rust BookBuilder bit-exact hash conformance test"
+    useJUnitPlatform {
+        includeTags("rust-conformance")
+    }
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    jvmArgs(requiredJvmArgs + listOf("-Xms512m", "-Xmx512m"))
+    testLogging {
+        events("passed", "failed")
+        showStandardStreams = true
+    }
+    outputs.upToDateWhen { false }
+}
+
 tasks.named<Test>("test") {
     useJUnitPlatform {
-        excludeTags("ipc-bench", "kafka-outage")
+        excludeTags("ipc-bench", "kafka-outage", "rust-conformance")
     }
 }

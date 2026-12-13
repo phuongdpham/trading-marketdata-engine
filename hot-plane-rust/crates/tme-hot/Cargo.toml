@@ -1,0 +1,11 @@
+[package]
+name = "tme-hot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+com_tme_sbe = { path = "../com_tme_sbe" }
+hdrhistogram = { version = "7.5", default-features = false }
+libc = "0.2"
+rusteron-client = { version = "0.3", features = ["static", "precompile"] }

@@ -1,0 +1,10 @@
+[package]
+name = "com_tme_sbe"
+version = "0.1.0"
+authors = ["sbetool"]
+description = "Trading Market Data Engine shared SBE binary contract"
+edition = "2021"
+
+[lib]
+name = "com_tme_sbe"
+path = "src/lib.rs"

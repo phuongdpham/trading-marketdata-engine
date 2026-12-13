@@ -15,6 +15,11 @@ warm-plane/*.test
 # Local Aeron / Archive runtime dirs
 /aeron-archive/
 /dev-shm/
+.tools/
+
+# Rust
+hot-plane-rust/target/
+
 .idea/
 .vscode/
 .DS_Store
