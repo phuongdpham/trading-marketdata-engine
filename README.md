@@ -9,20 +9,41 @@ Hybrid ultra-low-latency market data pipeline and price-indexed conditional orde
 ## Architecture
 
 ```mermaid
-flowchart LR
-    EX["ExchangeSimAgent<br/>MoldUDP64 + NAK + TCP Snapshot"] -->|UDP 30100/30101 + TCP 30102| FH["FeedHandlerAgent<br/>Gap Recovery + SBE tryClaim"]
+flowchart TB
+    subgraph hot["Hot Plane — Java 25 LTS & Rust 2024 (Aeron 1.54.3 / aeronmd / SBE / /dev/shm)"]
+        direction TB
+        EX["ExchangeSimAgent\nMoldUDP64 + NAK + TCP Snapshot"]
+        FH["FeedHandler (Java / Rust)\nGap Recovery + SBE tryClaim"]
+        HFT["HftProbe (Java / Rust)\nHdrHistogram (Dual Wire + CO)"]
+        ARCH["ArchivingMediaDriver / C aeronmd\nSourceLocation.LOCAL (1002, 2001)"]
+        BB["BookBuilder (Java / Rust)\nReplayMerge / PersistentSub\nZero-Alloc L3 Slab -> L1/L2"]
 
-    FH -->|"Stream 1001<br/>aeron:ipc (64m)"| HFT["HftProbeAgent<br/>HdrHistogram"]
-    FH -->|"Stream 1002<br/>Dynamic MDC fc=tagged,g:101/0"| ARCH["ArchivingMediaDriver<br/>SourceLocation.LOCAL (1002, 2001)"]
-    ARCH -->|"ReplayMerge<br/>control-mode=manual + session-id"| BB["BookBuilderAgent<br/>Zero-Alloc L3 Slab -> L1/L2"]
-    BB -->|"Stream 2001<br/>aeron:ipc (64m)"| ARCH
+        EX -->|"UDP 30100/30101 + TCP 30102"| FH
+        FH -->|"Stream 1001 (IPC 64m)"| HFT
+        FH -->|"Stream 1002 (MDC fc=tagged,g:101/0)"| ARCH
+        ARCH -->|"ReplayMerge / PersistentSub"| BB
+        BB -->|"Stream 2001 (IPC 64m)"| ARCH
+    end
 
-    ARCH -->|"Archive Live-Tail Replay<br/>Stream 2002 (Action.ABORT)"| BR["EgressBridgeAgent<br/>acks=all, idempotence, lz4"]
-    BR -->|"Golden Seam: Raw SBE<br/>md.l2.updates.v1 (16 parts)"| RP["Redpanda / Kafka"]
+    subgraph seam["Golden Seam — Backpressure-Isolated Egress"]
+        direction LR
+        BR["EgressBridgeAgent\nArchive Live-Tail (Stream 2002)\nAction.ABORT + acks=all + lz4"]
+        RP["Redpanda / Kafka (16 Partitions)\nmd.l2.updates.v1 | orders.triggers.v1"]
+        BR -->|"Raw SBE (symbolId % 16)"| RP
+    end
 
-    RP -->|"1 partition = 1 goroutine<br/>franz-go + SBE Go flyweights"| CE["ConditionalOrderEngine<br/>O(log M + K) Dual B-Trees"]
-    RP -->|"md.l2.updates.v1"| TP["ConflatedTickerPlant<br/>In-Place Slot + Size-1 Signal"]
-    CE -->|"orders.triggers.v1<br/>Key: order_id:source_book_seq"| EDGE["MockOrderEdge<br/>Idempotent Dedup Store"]
+    subgraph warm["Warm Plane — Go 1.27 (franz-go, google/btree, Zero RxGo)"]
+        direction LR
+        CE["ConditionalOrderEngine\n1 Partition = 1 Goroutine\nO(log M + K) Dual B-Trees"]
+        EDGE["MockOrderEdge\nIdempotent Dedup Store"]
+        TP["ConflatedTickerPlant\nIn-Place Slot + Size-1 Signal"]
+
+        CE -->|"orders.triggers.v1\nKey: order_id:source_book_seq"| EDGE
+    end
+
+    ARCH -->|"Archive Live-Tail Replay"| BR
+    RP -->|"md.l2.updates.v1"| CE
+    RP -->|"md.l2.updates.v1"| TP
 ```
 
 For detailed Level 1–3 architecture, threading/memory layout, and failure recovery sequence diagrams, see [docs/architecture.md](docs/architecture.md).
