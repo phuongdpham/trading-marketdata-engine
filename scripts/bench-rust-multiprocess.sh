@@ -11,7 +11,16 @@ fi
 PROBE_LOG="${TMPDIR:-/tmp}/tme-rust-probe.log"
 rm -f "${PROBE_LOG}"
 
-"${BENCH_BIN}" --mode probe > "${PROBE_LOG}" 2>&1 &
+PROBE_ARGS=(--mode probe)
+if [[ -n "${SUB_CPU:-}" ]]; then
+    PROBE_ARGS+=(--cpu "${SUB_CPU}")
+fi
+PROD_ARGS=(--mode producer)
+if [[ -n "${PUB_CPU:-}" ]]; then
+    PROD_ARGS+=(--cpu "${PUB_CPU}")
+fi
+
+"${BENCH_BIN}" "${PROBE_ARGS[@]}" > "${PROBE_LOG}" 2>&1 &
 PROBE_PID=$!
 
 cleanup() {
@@ -29,6 +38,6 @@ for _ in $(seq 1 100); do
     sleep 0.02
 done
 
-"${BENCH_BIN}" --mode producer
+"${BENCH_BIN}" "${PROD_ARGS[@]}"
 wait "${PROBE_PID}"
 cat "${PROBE_LOG}"

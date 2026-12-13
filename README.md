@@ -94,11 +94,12 @@ make test-all
 # 2. Build standalone C aeronmd 1.54.3 & run multi-process Java vs Rust bit-exact conformance
 make test-conformance
 
-# 3. Run fair 1M-event Aeron IPC benchmarks (Java embedded, Java -> aeronmd, Rust threads & 2-process -> aeronmd)
+# 3. Run fair 1M-event Aeron IPC benchmarks (Java embedded, Java -> aeronmd, Rust threads & 2-process -> aeronmd, pinned/isolated cores)
 make bench-hot
 make bench-hot-aeronmd
 make bench-rust
 make bench-rust-multiprocess
+make bench-isolated
 
 # 4. Run Warm-Plane 1M & 2M standing-order Go benchmarks (O(log M + K) vs O(N))
 make bench-warm

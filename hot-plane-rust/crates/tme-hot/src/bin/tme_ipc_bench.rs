@@ -44,20 +44,50 @@ fn monotonic_ns() -> i64 {
     ts.tv_sec * 1_000_000_000 + ts.tv_nsec
 }
 
-fn read_rss_kb() -> (u64, u64) {
+#[cfg(target_os = "linux")]
+fn pin_current_thread(cpu: usize) -> Result<(), Box<dyn std::error::Error>> {
+    // SAFETY: zero-initialized cpu_set_t with single valid CPU bit passed to sched_setaffinity(0, ...).
+    unsafe {
+        let mut set: libc::cpu_set_t = std::mem::zeroed();
+        libc::CPU_ZERO(&mut set);
+        libc::CPU_SET(cpu, &mut set);
+        let rc = libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
+        if rc != 0 {
+            return Err(format!(
+                "sched_setaffinity(cpu={cpu}) failed: {}",
+                std::io::Error::last_os_error()
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pin_current_thread(_cpu: usize) -> Result<(), Box<dyn std::error::Error>> {
+    Ok(())
+}
+
+fn read_proc_stats() -> (u64, u64, u64, u64) {
     let Ok(status) = fs::read_to_string("/proc/self/status") else {
-        return (0, 0);
+        return (0, 0, 0, 0);
     };
     let mut rss = 0u64;
     let mut hwm = 0u64;
+    let mut vol_cs = 0u64;
+    let mut nonvol_cs = 0u64;
     for line in status.lines() {
         if let Some(rest) = line.strip_prefix("VmRSS:") {
             rss = rest.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0);
         } else if let Some(rest) = line.strip_prefix("VmHWM:") {
             hwm = rest.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        } else if let Some(rest) = line.strip_prefix("voluntary_ctxt_switches:") {
+            vol_cs = rest.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        } else if let Some(rest) = line.strip_prefix("nonvoluntary_ctxt_switches:") {
+            nonvol_cs = rest.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0);
         }
     }
-    (rss, hwm)
+    (rss, hwm, vol_cs, nonvol_cs)
 }
 
 fn new_single_threaded_aeron(dir: &str) -> Result<Aeron, Box<dyn std::error::Error>> {
@@ -149,7 +179,15 @@ impl AeronFragmentHandlerCallback for ProbeState {
     }
 }
 
-fn run_producer(dir: &str, channel: &str, stream_id: i32) -> Result<(u64, u64), Box<dyn std::error::Error>> {
+fn run_producer(
+    dir: &str,
+    channel: &str,
+    stream_id: i32,
+    cpu: Option<usize>,
+) -> Result<(u64, u64), Box<dyn std::error::Error>> {
+    if let Some(c) = cpu {
+        pin_current_thread(c)?;
+    }
     let aeron = new_single_threaded_aeron(dir)?;
     let chan_c = CString::new(channel)?;
     let async_pub = aeron.async_add_exclusive_publication(&chan_c, stream_id)?;
@@ -244,9 +282,12 @@ fn run_probe(
     dir: &str,
     channel: &str,
     stream_id: i32,
-    proc_start_ns: i64,
+    cpu: Option<usize>,
     ready_flag: Option<&AtomicBool>,
-) -> Result<ProbeState, Box<dyn std::error::Error>> {
+) -> Result<(ProbeState, u64, u64), Box<dyn std::error::Error>> {
+    if let Some(c) = cpu {
+        pin_current_thread(c)?;
+    }
     let aeron = new_single_threaded_aeron(dir)?;
     let chan_c = CString::new(channel)?;
     let async_sub = aeron.async_add_subscription(&chan_c, stream_id, Handlers::NONE, Handlers::NONE)?;
@@ -266,10 +307,15 @@ fn run_probe(
 
     let mut assembler = FragmentAssembler::new(ProbeState::new())?;
     let mut idle_polls = 0u64;
+    let mut steady_cs_before: Option<(u64, u64)> = None;
     let deadline = Instant::now() + Duration::from_secs(30);
 
     while !assembler.handler().is_done() {
         let frags = assembler.poll(&sub, 16)?;
+        if steady_cs_before.is_none() && assembler.handler().received >= WARMUP_EVENTS {
+            let (_, _, v, nv) = read_proc_stats();
+            steady_cs_before = Some((v, nv));
+        }
         if frags == 0 {
             idle_polls += 1;
             if (idle_polls & 4095) == 0 {
@@ -285,15 +331,24 @@ fn run_probe(
         }
     }
 
+    let (_, _, v_after, nv_after) = read_proc_stats();
+    let (v_before, nv_before) = steady_cs_before.unwrap_or((v_after, nv_after));
     let state = std::mem::replace(assembler.handler_mut(), ProbeState::new());
-    let _ = proc_start_ns;
-    Ok(state)
+    Ok((state, v_after.saturating_sub(v_before), nv_after.saturating_sub(nv_before)))
 }
 
-fn print_report(label: &str, state: &ProbeState, bp: u64, admin_action: u64, startup_ms: f64) {
+fn print_report(
+    label: &str,
+    state: &ProbeState,
+    bp: u64,
+    admin_action: u64,
+    startup_ms: f64,
+    vol_cs: u64,
+    nonvol_cs: u64,
+) {
     let duration_sec = (state.steady_end_ns - state.steady_start_ns) as f64 / 1_000_000_000.0;
     let throughput = MEASURED_EVENTS as f64 / duration_sec;
-    let (rss_kb, hwm_kb) = read_rss_kb();
+    let (rss_kb, hwm_kb, _, _) = read_proc_stats();
 
     println!(
         "=== Fair Rust Aeron IPC Benchmark ({label}, NoOpLock-equiv single-threaded invoker, preTouch+nonSparse) ==="
@@ -303,7 +358,7 @@ fn print_report(label: &str, state: &ProbeState, bp: u64, admin_action: u64, sta
         state.gaps
     );
     println!(
-        "Startup-to-First-Event: {startup_ms:.2} ms | VmRSS: {:.2} MB | Peak VmHWM: {:.2} MB | GC Pauses: 0 (no GC)",
+        "Startup-to-First-Event: {startup_ms:.2} ms | VmRSS: {:.2} MB | Peak VmHWM: {:.2} MB | Steady CtxSwitch(vol={vol_cs}, nonvol={nonvol_cs}) | GC Pauses: 0",
         rss_kb as f64 / 1024.0,
         hwm_kb as f64 / 1024.0
     );
@@ -341,6 +396,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let stream_id: i32 = arg_val(&args, "--stream")
         .and_then(|s| s.parse().ok())
         .unwrap_or(L3_IPC_STREAM_ID);
+    let cpu: Option<usize> = arg_val(&args, "--cpu").and_then(|s| s.parse().ok());
+    let pub_cpu: Option<usize> = arg_val(&args, "--pub-cpu").and_then(|s| s.parse().ok());
+    let sub_cpu: Option<usize> = arg_val(&args, "--sub-cpu").and_then(|s| s.parse().ok());
     let dir = resolve_aeron_dir();
 
     match mode.as_str() {
@@ -350,37 +408,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let dir_c = dir.clone();
             let chan_c = channel.clone();
             let probe_handle = thread::spawn(move || {
-                run_probe(&dir_c, &chan_c, stream_id, proc_start_ns, Some(&ready_c))
+                run_probe(&dir_c, &chan_c, stream_id, sub_cpu, Some(&ready_c))
                     .expect("probe thread failed")
             });
 
             while !ready.load(Ordering::Acquire) {
                 spin_loop();
             }
-            let (bp, admin_action) = run_producer(&dir, &channel, stream_id)?;
-            let state = probe_handle.join().expect("probe thread panicked");
+            let (bp, admin_action) = run_producer(&dir, &channel, stream_id, pub_cpu)?;
+            let (state, vol_cs, nonvol_cs) = probe_handle.join().expect("probe thread panicked");
             let startup_ms = (state.first_recv_ns - proc_start_ns) as f64 / 1_000_000.0;
+            let pin_tag = match (pub_cpu, sub_cpu) {
+                (Some(p), Some(s)) => format!("pinned pub=cpu{p},sub=cpu{s}"),
+                _ => "unpinned".to_owned(),
+            };
             print_report(
-                &format!("1M events, 2 threads -> external C aeronmd ({dir})"),
+                &format!("1M events, 2 threads ({pin_tag}) -> external C aeronmd ({dir})"),
                 &state,
                 bp,
                 admin_action,
                 startup_ms,
+                vol_cs,
+                nonvol_cs,
             );
         }
         "probe" => {
-            let state = run_probe(&dir, &channel, stream_id, proc_start_ns, None)?;
+            let (state, vol_cs, nonvol_cs) = run_probe(&dir, &channel, stream_id, cpu, None)?;
             let startup_ms = (state.first_recv_ns - proc_start_ns) as f64 / 1_000_000.0;
+            let pin_tag = cpu.map_or_else(|| "unpinned".to_owned(), |c| format!("pinned cpu{c}"));
             print_report(
-                &format!("1M events, separate OS processes -> external C aeronmd ({dir})"),
+                &format!("1M events, separate OS processes ({pin_tag}) -> external C aeronmd ({dir})"),
                 &state,
                 0,
                 0,
                 startup_ms,
+                vol_cs,
+                nonvol_cs,
             );
         }
         "producer" => {
-            let (bp, admin_action) = run_producer(&dir, &channel, stream_id)?;
+            let (bp, admin_action) = run_producer(&dir, &channel, stream_id, cpu)?;
             println!("PRODUCER_DONE bp={bp} adminAction={admin_action}");
         }
         other => return Err(format!("unknown --mode {other}; use threads|probe|producer").into()),

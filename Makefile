@@ -1,4 +1,4 @@
-.PHONY: generate-sbe build-aeronmd build-hot build-rust build-warm build test-hot test-rust test-warm test-conformance test-all bench-hot bench-hot-aeronmd bench-rust bench-rust-multiprocess bench-warm test-kafka-outage test-rebalance up down clean
+.PHONY: generate-sbe build-aeronmd build-hot build-rust build-warm build test-hot test-rust test-warm test-conformance test-all bench-hot bench-hot-aeronmd bench-rust bench-rust-multiprocess bench-isolated bench-warm test-kafka-outage test-rebalance up down clean
 
 generate-sbe:
 	cd hot-plane && ./gradlew generateSbe
@@ -43,6 +43,9 @@ bench-rust: build-aeronmd build-rust
 
 bench-rust-multiprocess: build-aeronmd build-rust
 	./scripts/run-with-aeronmd.sh ./scripts/bench-rust-multiprocess.sh
+
+bench-isolated: build-aeronmd build-rust
+	./scripts/bench-isolated-cores.sh
 
 bench-warm:
 	cd warm-plane && go test -bench=. -benchmem -run='^$$' ./internal/engine/...
