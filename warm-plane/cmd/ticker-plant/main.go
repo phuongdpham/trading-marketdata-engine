@@ -78,7 +78,7 @@ func main() {
 				BestAskTicks:   m.BestAskTicks(),
 				BestAskQty:     m.BestAskQty(),
 				LastTradeTicks: m.LastTradeTicks(),
-				PublishTsNs:    m.PublishTsNs(),
+				PublishedAtNs:  m.PublishTsNs(),
 			})
 		})
 	}

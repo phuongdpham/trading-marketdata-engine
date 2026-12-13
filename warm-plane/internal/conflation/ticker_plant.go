@@ -15,7 +15,7 @@ type Quote struct {
 	BestAskTicks   int64
 	BestAskQty     int64
 	LastTradeTicks int64
-	PublishTsNs    int64
+	PublishedAtNs  int64
 }
 
 // ClientSession maintains a fixed O(symbols) latest-value slot table plus a size-1 wakeup signal.

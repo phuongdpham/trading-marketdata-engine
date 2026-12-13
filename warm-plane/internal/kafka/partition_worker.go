@@ -172,7 +172,7 @@ func EncodeTriggerEvent(buf []byte, trig *engine.TriggerResult) int {
 		SetTriggerPriceTicks(trig.TriggerPriceTicks).
 		SetLimitPriceTicks(trig.LimitPriceTicks).
 		SetQty(trig.Qty).
-		SetTriggeredTsNs(trig.TriggeredTsNs).
+		SetTriggeredTsNs(trig.TriggeredAtNs).
 		SetSourceBookSeq(trig.SourceBookSeq).
 		SetSymbolId(trig.SymbolID).
 		SetSide(trig.Side).

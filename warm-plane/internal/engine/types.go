@@ -98,7 +98,7 @@ type TriggerResult struct {
 	ExecutionPriceTicks int64
 	Qty                 int64
 	SourceBookSeq       uint64
-	TriggeredTsNs       int64
+	TriggeredAtNs       int64
 	FillStatus          FillStatus
 	IdempotencyKey      string
 }
@@ -151,7 +151,7 @@ func evaluateTriggerResult(o *Order, tick Tick) TriggerResult {
 		ExecutionPriceTicks: execPrice,
 		Qty:                 o.Qty,
 		SourceBookSeq:       tick.BookSeqNum,
-		TriggeredTsNs:       tick.TimestampNs,
+		TriggeredAtNs:       tick.TimestampNs,
 		FillStatus:          status,
 		IdempotencyKey:      BuildIdempotencyKey(o.OrderID, tick.BookSeqNum),
 	}

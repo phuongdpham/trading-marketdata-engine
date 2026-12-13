@@ -109,7 +109,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 				BestAskTicks:   1_000_100 + int64(seq%50),
 				BestAskQty:     500,
 				LastTradeTicks: 1_000_000 + int64(seq%50),
-				PublishTsNs:    int64(seq),
+				PublishedAtNs:  int64(seq),
 			})
 			expectedFinalSeq[sym] = seq
 			sent++
