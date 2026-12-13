@@ -1,3 +1,4 @@
+// Package edge consumes trigger events and verifies deterministic idempotency.
 package edge
 
 import (

@@ -635,7 +635,7 @@ public final class FeedHandlerAgent implements Agent {
         if (snapshotChannel != null) {
             try {
                 snapshotChannel.close();
-            } catch (final IOException ignored) {
+            } catch (final IOException _) {
             }
             snapshotChannel = null;
         }
@@ -646,12 +646,12 @@ public final class FeedHandlerAgent implements Agent {
         closeSnapshotChannel();
         try {
             recvChannel.close();
-        } catch (final IOException ignored) {
+        } catch (final IOException _) {
         }
         if (nakChannel != null) {
             try {
                 nakChannel.close();
-            } catch (final IOException ignored) {
+            } catch (final IOException _) {
             }
         }
     }

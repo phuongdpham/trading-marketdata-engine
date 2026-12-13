@@ -90,7 +90,7 @@ func TestLiveRedpandaRebalanceIdempotency(t *testing.T) {
 	// Seed deterministic standing orders per partition (symbolId == partition): 10 sell-stops @ $99..$90
 	seeder := func(part int32, eng *engine.PriceIndexedEngine) {
 		sym := uint32(part)
-		for i := 0; i < ordersPerPartition; i++ {
+		for i := range ordersPerPartition {
 			eng.AddOrder(&engine.Order{
 				OrderID:           uint64(part*1000 + int32(i) + 1),
 				SymbolID:          sym,
@@ -116,9 +116,9 @@ func TestLiveRedpandaRebalanceIdempotency(t *testing.T) {
 		t.Fatalf("create producer: %v", err)
 	}
 	var seq uint64 = 1
-	for step := 0; step < ordersPerPartition; step++ {
+	for step := range ordersPerPartition {
 		price := int64(990_000 - step*10_000)
-		for part := int32(0); part < numPartitions; part++ {
+		for part := range numPartitions {
 			rec := &kgo.Record{
 				Topic:     inputTopic,
 				Partition: part,

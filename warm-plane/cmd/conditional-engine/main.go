@@ -1,3 +1,4 @@
+// Command conditional-engine runs the partition-pinned Go Warm-Plane conditional order engine.
 package main
 
 import (

@@ -84,7 +84,7 @@ impl<'a> BookBuilder<'a> {
                 seq_num = dec.seq_num();
                 ingest_ts_ns = dec.ingest_ts_ns();
                 let sym = dec.symbol_id() as usize;
-                let side = if dec.side() == Side::BID { 0 } else { 1 };
+                let side = u8::from(dec.side() != Side::BID);
                 let oid = dec.order_id();
                 let px = dec.price_ticks();
                 let qty = dec.qty();

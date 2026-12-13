@@ -28,6 +28,7 @@ pub enum ItchMsgType {
 
 impl ItchMsgType {
     #[inline]
+    #[must_use]
     pub const fn from_byte(b: u8) -> Option<Self> {
         match b {
             b'A' => Some(Self::Add),

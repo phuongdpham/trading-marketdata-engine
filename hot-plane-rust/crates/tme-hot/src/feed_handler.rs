@@ -304,9 +304,7 @@ impl<S: L3Sink> FeedHandler<S> {
                     work += 1;
                     self.handle_packet(&pkt_buf[..n]);
                 }
-                Ok(_) => break,
-                Err(ref e) if e.kind() == ErrorKind::WouldBlock => break,
-                Err(_) => break,
+                _ => break,
             }
         }
 
@@ -319,9 +317,7 @@ impl<S: L3Sink> FeedHandler<S> {
                         work += 1;
                         self.handle_packet(&pkt_buf[..n]);
                     }
-                    Ok(_) => break,
-                    Err(ref e) if e.kind() == ErrorKind::WouldBlock => break,
-                    Err(_) => break,
+                    _ => break,
                 }
             }
         }

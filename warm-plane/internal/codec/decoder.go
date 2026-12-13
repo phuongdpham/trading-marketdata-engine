@@ -1,3 +1,4 @@
+// Package codec provides zero-allocation SBE decoding and TriggerEvent encoding.
 package codec
 
 import (

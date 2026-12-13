@@ -1,3 +1,4 @@
+//! Zero-allocation, `#![forbid(unsafe_code)]` Rust 2024 Hot-Plane engine sharing Aeron `/dev/shm` and SBE with Java.
 #![forbid(unsafe_code)]
 
 pub mod book_builder;

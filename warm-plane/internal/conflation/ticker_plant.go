@@ -1,3 +1,4 @@
+// Package conflation implements a fixed-memory in-place conflated ticker plant for slow clients.
 package conflation
 
 import (

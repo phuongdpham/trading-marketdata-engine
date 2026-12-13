@@ -139,10 +139,10 @@ public final class HftProbeAgent implements Agent {
                 steadyStateStartNs = System.nanoTime();
             }
             final long recvNs = System.nanoTime();
-            final long wireLatencyNs = Math.max(1L, Math.min(HIGHEST_TRACKABLE_NS, recvNs - ingestTsNs));
+            final long wireLatencyNs = Math.clamp(recvNs - ingestTsNs, 1L, HIGHEST_TRACKABLE_NS);
             rawHistogram.recordValue(wireLatencyNs);
             if (scheduledTrackingEnabled) {
-                final long schedLatencyNs = Math.max(1L, Math.min(HIGHEST_TRACKABLE_NS, recvNs - exchangeTsNs));
+                final long schedLatencyNs = Math.clamp(recvNs - exchangeTsNs, 1L, HIGHEST_TRACKABLE_NS);
                 scheduledHistogram.recordValue(schedLatencyNs);
             }
             if (phaseTrackingEnabled) {

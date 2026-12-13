@@ -14,7 +14,7 @@ const (
 
 func buildOrders(count int) []*Order {
 	orders := make([]*Order, count)
-	for i := 0; i < count; i++ {
+	for i := range count {
 		if i&1 == 0 {
 			// Resting sell-stops spread across $10.00 .. $95.00
 			px := int64(100_000) + int64(i%benchPriceBuckets)*42
@@ -46,7 +46,7 @@ func buildOrders(count int) []*Order {
 
 func buildTickBurst(n int) []Tick {
 	ticks := make([]Tick, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		// Oscillate within active $98.00 .. $102.00 spread so standing stops stay armed across the 50K burst
 		ticks[i] = Tick{
 			SymbolID:     1,
@@ -72,13 +72,11 @@ func BenchmarkEngineComparison(b *testing.B) {
 			}
 			var out []TriggerResult
 			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				for tIdx := 0; tIdx < len(ticks); tIdx++ {
-					out = eng.OnTick(ticks[tIdx], out[:0])
+			for b.Loop() {
+				for _, tick := range ticks {
+					out = eng.OnTick(tick, out[:0])
 				}
 			}
-			b.StopTimer()
 			totalTicks := float64(b.N) * float64(len(ticks))
 			nsPerTick := float64(b.Elapsed().Nanoseconds()) / totalTicks
 			ticksPerSec := totalTicks / b.Elapsed().Seconds()
@@ -95,13 +93,11 @@ func BenchmarkEngineComparison(b *testing.B) {
 			const sampleTicks = 100
 			var out []TriggerResult
 			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				for tIdx := 0; tIdx < sampleTicks; tIdx++ {
+			for b.Loop() {
+				for tIdx := range sampleTicks {
 					out = eng.OnTick(ticks[tIdx], out[:0])
 				}
 			}
-			b.StopTimer()
 			totalTicks := float64(b.N) * float64(sampleTicks)
 			nsPerTick := float64(b.Elapsed().Nanoseconds()) / totalTicks
 			ticksPerSec := totalTicks / b.Elapsed().Seconds()

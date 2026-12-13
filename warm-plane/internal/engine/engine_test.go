@@ -138,7 +138,7 @@ func TestCompoundRuleAnchoringEvaluatesOnlyKCrossedCandidates(t *testing.T) {
 	const crossedOrders = 5
 
 	// Plant 9,995 orders far below market ($50..$90) + 5 orders at $98..$99 with secondary rollingVol5m predicate
-	for i := 0; i < standingOrders-crossedOrders; i++ {
+	for i := range standingOrders - crossedOrders {
 		eng.AddOrder(&Order{
 			OrderID:           uint64(i + 1),
 			SymbolID:          1,
@@ -150,7 +150,7 @@ func TestCompoundRuleAnchoringEvaluatesOnlyKCrossedCandidates(t *testing.T) {
 			Secondary:         SecondaryRule{HasMaxVol5m: true, MaxRollingVol5m: 500_000},
 		})
 	}
-	for i := 0; i < crossedOrders; i++ {
+	for i := range crossedOrders {
 		eng.AddOrder(&Order{
 			OrderID:           uint64(100_000 + i),
 			SymbolID:          1,
@@ -187,7 +187,7 @@ func TestCompoundRuleAnchoringEvaluatesOnlyKCrossedCandidates(t *testing.T) {
 
 func TestSamePriceBucketCoexistenceAndTreeDepth(t *testing.T) {
 	eng := NewPriceIndexedEngine()
-	for i := 0; i < 250; i++ {
+	for i := range 250 {
 		eng.AddOrder(&Order{
 			OrderID:           uint64(i + 1),
 			SymbolID:          9,

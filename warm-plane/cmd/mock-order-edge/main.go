@@ -1,3 +1,4 @@
+// Command mock-order-edge verifies idempotent trigger execution from Kafka.
 package main
 
 import (

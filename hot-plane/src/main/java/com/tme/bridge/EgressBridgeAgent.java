@@ -244,7 +244,7 @@ public final class EgressBridgeAgent implements Agent {
                 purgedSegmentsCount += purged;
                 recordingStartPosition = newStartPos;
             }
-        } catch (final ArchiveException ignored) {
+        } catch (final ArchiveException _) {
             // Segment may still be referenced by an active replay; retry on next watermark tick
         }
     }
@@ -260,7 +260,7 @@ public final class EgressBridgeAgent implements Agent {
         if (activeReplaySessionId != Aeron.NULL_VALUE) {
             try {
                 archive.stopReplay(activeReplaySessionId);
-            } catch (final ArchiveException ignored) {
+            } catch (final ArchiveException _) {
             }
             activeReplaySessionId = Aeron.NULL_VALUE;
         }
@@ -494,7 +494,7 @@ public final class EgressBridgeAgent implements Agent {
         try {
             producer.flush();
             drainAckedSlots();
-        } catch (final RuntimeException ignored) {
+        } catch (final RuntimeException _) {
         }
         if (watermarkCheckpointPath != null && ackedWatermark > lastPersistedWatermark) {
             persistWatermark(watermarkCheckpointPath, ackedWatermark);
@@ -503,7 +503,7 @@ public final class EgressBridgeAgent implements Agent {
         if (activeReplaySessionId != Aeron.NULL_VALUE) {
             try {
                 archive.stopReplay(activeReplaySessionId);
-            } catch (final RuntimeException ignored) {
+            } catch (final RuntimeException _) {
             }
             activeReplaySessionId = Aeron.NULL_VALUE;
         }

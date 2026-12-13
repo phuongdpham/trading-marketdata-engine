@@ -47,7 +47,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 	slowClient := plant.RegisterClient("slow-gui-10ms")
 
 	// Warm up structures and baseline heap
-	for sym := uint32(0); sym < numSymbols; sym++ {
+	for sym := range uint32(numSymbols) {
 		plant.Publish(Quote{SymbolID: sym, BookSeqNum: 1, LastTradeTicks: 1_000_000})
 	}
 	drainScratch := make([]Quote, 0, numSymbols)
@@ -62,9 +62,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 	lastSeenSeq := make([]uint64, numSymbols)
 	var batchesDrained int64
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		buf := make([]Quote, 0, numSymbols)
 		for {
 			select {
@@ -88,10 +86,10 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 				return
 			}
 		}
-	}()
+	})
 
 	start := time.Now()
-	var peakHeapAlloc uint64 = memBefore.HeapAlloc
+	peakHeapAlloc := memBefore.HeapAlloc
 	expectedFinalSeq := make([]uint64, numSymbols)
 	var seq uint64 = 1
 
@@ -100,7 +98,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 
 	for sent := 0; sent < totalTicks; {
 		<-ticker.C
-		for b := 0; b < batchSize && sent < totalTicks; b++ {
+		for range min(batchSize, totalTicks-sent) {
 			seq++
 			sym := uint32(seq % numSymbols)
 			plant.Publish(Quote{
@@ -119,9 +117,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 		if sent%100_000 == 0 {
 			var m runtime.MemStats
 			runtime.ReadMemStats(&m)
-			if m.HeapAlloc > peakHeapAlloc {
-				peakHeapAlloc = m.HeapAlloc
-			}
+			peakHeapAlloc = max(peakHeapAlloc, m.HeapAlloc)
 		}
 	}
 	elapsed := time.Since(start)
@@ -133,7 +129,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 	var memAfter runtime.MemStats
 	runtime.ReadMemStats(&memAfter)
 
-	var heapDeltaKB int64 = (int64(memAfter.HeapAlloc) - int64(memBefore.HeapAlloc)) / 1024
+	heapDeltaKB := (int64(memAfter.HeapAlloc) - int64(memBefore.HeapAlloc)) / 1024
 	peakDeltaKB := (int64(peakHeapAlloc) - int64(memBefore.HeapAlloc)) / 1024
 	actualRate := float64(totalTicks) / elapsed.Seconds()
 
@@ -160,7 +156,7 @@ func TestConflatedTickerPlantSlowClientFlatMemory5s(t *testing.T) {
 		t.Fatalf("expected >95%% ticks conflated, got %d / %d", slowClient.ConflatedCount(), totalTicks)
 	}
 	// 3. Slow client observed the exact latest quote per symbol upon final drain
-	for sym := uint32(0); sym < numSymbols; sym++ {
+	for sym := range uint32(numSymbols) {
 		if lastSeenSeq[sym] != expectedFinalSeq[sym] {
 			t.Fatalf("symbol %d missed latest quote: got seq=%d, want %d",
 				sym, lastSeenSeq[sym], expectedFinalSeq[sym])

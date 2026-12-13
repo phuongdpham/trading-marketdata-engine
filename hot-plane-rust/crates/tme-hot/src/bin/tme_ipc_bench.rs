@@ -39,7 +39,7 @@ fn monotonic_ns() -> i64 {
     };
     // SAFETY: valid writable pointer to stack-allocated timespec; CLOCK_MONOTONIC matches Java System.nanoTime() on Linux.
     unsafe {
-        libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut ts);
+        libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut ts);
     }
     ts.tv_sec * 1_000_000_000 + ts.tv_nsec
 }
@@ -51,7 +51,7 @@ fn pin_current_thread(cpu: usize) -> Result<(), Box<dyn std::error::Error>> {
         let mut set: libc::cpu_set_t = std::mem::zeroed();
         libc::CPU_ZERO(&mut set);
         libc::CPU_SET(cpu, &mut set);
-        let rc = libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
+        let rc = libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &raw const set);
         if rc != 0 {
             return Err(format!(
                 "sched_setaffinity(cpu={cpu}) failed: {}",

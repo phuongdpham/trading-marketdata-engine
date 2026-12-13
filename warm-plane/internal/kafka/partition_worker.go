@@ -1,3 +1,4 @@
+// Package kafka runs partition-pinned synchronous franz-go consumers (one goroutine per Kafka partition).
 package kafka
 
 import (

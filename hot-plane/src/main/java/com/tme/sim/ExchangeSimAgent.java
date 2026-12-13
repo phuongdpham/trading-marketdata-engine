@@ -151,7 +151,7 @@ public final class ExchangeSimAgent implements Agent {
         final FaultConfig faultConfig,
         final boolean trackBookState) {
         this.targetMessages = targetMessages;
-        this.messagesPerPacket = Math.max(1, Math.min(messagesPerPacket, 30));
+        this.messagesPerPacket = Math.clamp(messagesPerPacket, 1, 30);
         this.symbolCount = Math.max(1, symbolCount);
         this.packetIntervalNs = packetIntervalNs;
         this.faultConfig = faultConfig != null ? faultConfig : FaultConfig.NONE;
@@ -614,7 +614,7 @@ public final class ExchangeSimAgent implements Agent {
         if (activeSnapClient != null) {
             try {
                 activeSnapClient.close();
-            } catch (final IOException ignored) {
+            } catch (final IOException _) {
             }
             activeSnapClient = null;
             snapReqReceived = false;
@@ -633,7 +633,7 @@ public final class ExchangeSimAgent implements Agent {
         if (c != null) {
             try {
                 c.close();
-            } catch (final IOException ignored) {
+            } catch (final IOException _) {
             }
         }
     }

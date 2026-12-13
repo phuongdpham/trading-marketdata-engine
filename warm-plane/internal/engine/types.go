@@ -1,3 +1,4 @@
+// Package engine implements O(log M + K) price-indexed conditional order evaluation and its O(N) benchmark baseline.
 package engine
 
 import (

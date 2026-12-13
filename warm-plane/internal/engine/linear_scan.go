@@ -23,8 +23,7 @@ func (e *LinearScanEngine) OnTick(tick Tick, dst []TriggerResult) []TriggerResul
 	}
 
 	writeIdx := 0
-	for i := 0; i < len(orders); i++ {
-		o := orders[i]
+	for _, o := range orders {
 		crossed := (o.Direction == TriggerAbove && tick.PriceTicks >= o.TriggerPriceTicks) ||
 			(o.Direction == TriggerBelow && tick.PriceTicks <= o.TriggerPriceTicks)
 		if crossed && (!o.Secondary.IsActive() || o.Secondary.Matches(tick)) {

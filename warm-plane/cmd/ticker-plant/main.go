@@ -1,3 +1,4 @@
+// Command ticker-plant runs the conflated quote fan-out service.
 package main
 
 import (

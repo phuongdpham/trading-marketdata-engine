@@ -3,6 +3,8 @@ package com.tme.book;
 import com.tme.sbe.BookUpdateL2Encoder;
 import com.tme.sbe.TopOfBookL1Encoder;
 
+import java.util.Arrays;
+
 /**
  * Zero-allocation per-symbol L3->L2/L1 book aggregator using contiguous primitive arrays.
  */
@@ -39,9 +41,7 @@ public final class SymbolBook {
         asks.clear();
         lastTradeTicks = 0L;
         lastTradeQty = 0L;
-        for (int i = 0; i < ROLLING_WINDOW_SECONDS; i++) {
-            volBuckets[i] = 0L;
-        }
+        Arrays.fill(volBuckets, 0L);
         lastVolBucketSec = Long.MIN_VALUE;
         rollingVol5m = 0L;
     }
@@ -167,9 +167,7 @@ public final class SymbolBook {
         this.lastTradeQty = tradeQty;
         this.lastVolBucketSec = volBucketSec;
         this.rollingVol5m = vol5m;
-        for (int i = 0; i < ROLLING_WINDOW_SECONDS; i++) {
-            volBuckets[i] = 0L;
-        }
+        Arrays.fill(volBuckets, 0L);
         if (volBucketSec != Long.MIN_VALUE && vol5m > 0L) {
             volBuckets[(int) Math.floorMod(volBucketSec, ROLLING_WINDOW_SECONDS)] = vol5m;
         }

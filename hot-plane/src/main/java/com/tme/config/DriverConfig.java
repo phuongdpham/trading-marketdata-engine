@@ -59,8 +59,8 @@ public final class DriverConfig {
         return new Aeron.Context()
             .aeronDirectoryName(aeronDir)
             .preTouchMappedMemory(benchMode)
-            .availableImageHandler(image -> availableImages.incrementAndGet())
-            .unavailableImageHandler(image -> unavailableImages.incrementAndGet());
+            .availableImageHandler(_ -> availableImages.incrementAndGet())
+            .unavailableImageHandler(_ -> unavailableImages.incrementAndGet());
     }
 
     /**
