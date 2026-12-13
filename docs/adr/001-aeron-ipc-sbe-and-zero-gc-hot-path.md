@@ -43,8 +43,16 @@ This decoupling supports a 3-stage operational evolution with **zero application
 | Stage | Environment | Media Driver & Transport | Latency / Isolation Profile |
 |---|---|---|---|
 | 1 | Dev / Single-Host (this repo) | Embedded/local Java `ArchivingMediaDriver` (`ThreadingMode.DEDICATED` for benchmarks) + `aeron:ipc` / UDP loopback | Sub-microsecond local IPC; zero external binaries |
-| 2 | Standard Cross-Host / Out-of-Process Production (verified locally via `scripts/build-aeronmd.sh` & `scripts/bench-isolated-cores.sh`) | Standalone **C Media Driver** (`aeronmd` `1.54.3`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) + host `isolcpus` / `nohz_full` / `rcu_nocbs` / `irqaffinity` | Network I/O isolated from JVM GC; verified on 1M-event IPC with unmodified Java (`116 ns` wire p50 / `0` GC) and Rust on bare-metal `isolcpus` (`nonvol = 0`, `96–105 ns` wire p50, `167–168 ns` p99, `9.05 us` scheduled p99.999, `11.19 us` max across 1M events, `3.3–3.5 MB` VmRSS) |
+| 2 | Standard Cross-Host / Out-of-Process Production (verified locally via `scripts/build-aeronmd.sh` & `scripts/bench-isolated-cores.sh`) | Standalone **C Media Driver** (`aeronmd` `1.54.3`) out-of-process via shared `AERON_DIR` (`EMBEDDED_DRIVER=false`) + host `isolcpus` / `nohz_full` / `rcu_nocbs` | Network I/O isolated from JVM GC; verified on 1M-event IPC with unmodified Java (`116 ns` wire p50 / `0` GC) and Rust on bare-metal `isolcpus` (`nonvol = 0`, 2-process: `99 ns` wire p50, `165 ns` p99, `9.16 us` scheduled p99.999, `10.60–10.68 us` max, `3.3 MB` VmRSS) |
 | 3 | Co-located HFT Production | C Media Driver with **OpenOnload (`LD_PRELOAD`)** on Solarflare NICs or **Aeron Premium (DPDK / `ef_vi`)** | `<15 us` cross-host p99; eliminates kernel syscalls, socket buffer copies, and softirq jitter |
+
+### 6. Bare-Metal Production Tuning Checklist (Future Work)
+Local bare-metal `isolcpus=domain,managed_irq,3-7,11-15 nohz_full=3-7,11-15 rcu_nocbs=3-7,11-15` eliminated 100% of CFS preemptions (`nonvol = 0`), delivering `99 ns` wire p50 and `10.60–10.68 us` max across 3 separate OS processes (`aeronmd` + Rust producer + Rust probe) in 2 of 3 runs, while 1 of 3 runs still saw a single `225 us` consumer-desktop outlier (`scaling_governor=powersave`, unmanaged PCIe IRQs, or BIOS SMI). We keep the repo code free of root/hardware-specific tuning and document the remaining production bare-metal steps here:
+
+- **Kernel & IRQs:** Add `irqaffinity=0-2,8-10 intel_idle.max_cstate=1 nosoftlockup tsc=reliable` so unmanaged PCIe IRQs (GPU, NIC, USB, audio) and deep C-state wakeups never hit trading cores.
+- **BIOS & Power:** Disable SMT (Hyper-Threading) and C-states in BIOS, lock frequency governor to `performance` (`cpupower frequency-set -g performance`), and audit firmware SMIs via `hwlatdetect` / `turbostat`.
+- **Process Hardening:** Lock process memory with `mlockall(MCL_CURRENT | MCL_FUTURE)` and run isolated hot binaries at real-time priority (`chrt -f 80` / `SCHED_FIFO`) so normal-priority `kworker` threads never preempt spinning loops.
+- **Production Load & Cross-Host Verification:** Run multi-minute sustained bursts (`30–60 s`, `15M–30M+` events) through the full 4-process gateway path (`ExchangeSim` → `FeedHandler` → `aeronmd` → `BookBuilder` → `HftProbe`), and validate Stage 3 cross-host wire latency over Solarflare NICs with PTP clock sync (`ptp4l`).
 
 ## Consequences
 
