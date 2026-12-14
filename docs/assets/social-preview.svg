@@ -1,34 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
   <defs>
-    <!-- Background gradient -->
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070C17"/>
-      <stop offset="55%" stop-color="#0D1526"/>
-      <stop offset="100%" stop-color="#09111E"/>
-    </linearGradient>
-
-    <!-- Subtle radial accents per plane -->
-    <radialGradient id="glowHot" cx="24%" cy="54%" r="34%">
-      <stop offset="0%" stop-color="#F97316" stop-opacity="0.11"/>
-      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+    <!-- Dark vignette for effortless card contrast -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#070C17" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#040710" stop-opacity="0.65"/>
     </radialGradient>
-    <radialGradient id="glowSeam" cx="55%" cy="54%" r="24%">
-      <stop offset="0%" stop-color="#EAB308" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#EAB308" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowWarm" cx="82%" cy="54%" r="30%">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.11"/>
-      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
-    </radialGradient>
-
-    <!-- Subtle background dot pattern -->
-    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#334155" fill-opacity="0.32"/>
-    </pattern>
 
     <!-- Card drop shadow -->
     <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="120%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
     </filter>
 
     <!-- Arrowhead markers -->
@@ -41,20 +21,15 @@
     <marker id="arrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#22D3EE"/>
     </marker>
-    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#94A3B8"/>
-    </marker>
   </defs>
 
-  <!-- Canvas Background -->
-  <rect width="1280" height="640" fill="url(#bgGrad)"/>
-  <rect width="1280" height="640" fill="url(#dotGrid)"/>
-  <rect width="1280" height="640" fill="url(#glowHot)"/>
-  <rect width="1280" height="640" fill="url(#glowSeam)"/>
-  <rect width="1280" height="640" fill="url(#glowWarm)"/>
+  <!-- Canvas Background: Nano Banana backdrop + dark vignette -->
+  <rect width="1280" height="640" fill="#070C17"/>
+  <image href="social-preview-bg.jpg" x="0" y="0" width="1280" height="640" preserveAspectRatio="xMidYMid slice" opacity="0.88"/>
+  <rect width="1280" height="640" fill="url(#vignette)"/>
 
   <!-- Subtle outer accent line (purely decorative, outside safe zone) -->
-  <rect x="20" y="20" width="1240" height="600" rx="16" fill="none" stroke="#1E293B" stroke-width="1"/>
+  <rect x="20" y="20" width="1240" height="600" rx="16" fill="none" stroke="#1E293B" stroke-opacity="0.7" stroke-width="1"/>
 
   <!-- ================= HEADER (Safe Zone: x=72..1208, y=56..118) ================= -->
   <g font-family="Noto Sans, Adwaita Sans, sans-serif">
@@ -65,34 +40,34 @@
   <!-- Measured Proof Pills (Right-aligned to x=1208) -->
   <g font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="11.5" font-weight="600">
     <!-- Pill 1: Hot Plane -->
-    <rect x="708" y="64" width="156" height="30" rx="15" fill="#431407" fill-opacity="0.85" stroke="#F97316" stroke-opacity="0.65" stroke-width="1"/>
+    <rect x="708" y="64" width="156" height="30" rx="15" fill="#431407" fill-opacity="0.88" stroke="#F97316" stroke-opacity="0.7" stroke-width="1"/>
     <circle cx="724" cy="79" r="3.5" fill="#FB923C"/>
     <text x="735" y="83" fill="#FED7AA">99 ns p50 · 0 GC</text>
 
     <!-- Pill 2: Golden Seam -->
-    <rect x="874" y="64" width="166" height="30" rx="15" fill="#422006" fill-opacity="0.85" stroke="#EAB308" stroke-opacity="0.65" stroke-width="1"/>
+    <rect x="874" y="64" width="166" height="30" rx="15" fill="#422006" fill-opacity="0.88" stroke="#EAB308" stroke-opacity="0.7" stroke-width="1"/>
     <circle cx="890" cy="79" r="3.5" fill="#FACC15"/>
     <text x="901" y="83" fill="#FEF08A">0 BP · 15s Outage</text>
 
     <!-- Pill 3: Warm Plane -->
-    <rect x="1050" y="64" width="158" height="30" rx="15" fill="#083344" fill-opacity="0.85" stroke="#06B6D4" stroke-opacity="0.65" stroke-width="1"/>
+    <rect x="1050" y="64" width="158" height="30" rx="15" fill="#083344" fill-opacity="0.88" stroke="#06B6D4" stroke-opacity="0.7" stroke-width="1"/>
     <circle cx="1066" cy="79" r="3.5" fill="#22D3EE"/>
     <text x="1077" y="83" fill="#A5F3FC">47 ns/tick @ 2M</text>
   </g>
 
   <!-- ================= PLANE 1: HOT PLANE (x=72..524, w=452, y=132..516, h=384) ================= -->
   <g>
-    <rect x="72" y="132" width="452" height="384" rx="14" fill="#0F172A" fill-opacity="0.84" stroke="#F97316" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="72" y="132" width="452" height="384" rx="14" fill="#0B1221" fill-opacity="0.76" stroke="#F97316" stroke-opacity="0.58" stroke-width="1.5"/>
     <!-- Plane Header Bar -->
-    <path d="M 72 146 Q 72 132 86 132 L 510 132 Q 524 132 524 146 L 524 176 L 72 176 Z" fill="#F97316" fill-opacity="0.14"/>
-    <line x1="72" y1="176" x2="524" y2="176" stroke="#F97316" stroke-opacity="0.3" stroke-width="1"/>
+    <path d="M 72 146 Q 72 132 86 132 L 510 132 Q 524 132 524 146 L 524 176 L 72 176 Z" fill="#F97316" fill-opacity="0.15"/>
+    <line x1="72" y1="176" x2="524" y2="176" stroke="#F97316" stroke-opacity="0.32" stroke-width="1"/>
     <text x="88" y="153" fill="#FB923C" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">1. HOT PLANE</text>
     <text x="200" y="153" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10.5">Java 25 + Rust 2024 · Aeron / SBE</text>
     <text x="88" y="169" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">/dev/shm IPC · Single-Writer AgentRunner · Zero-Copy tryClaim</text>
 
     <!-- Node: ExchangeSimAgent -->
     <g filter="url(#cardShadow)">
-      <rect x="90" y="194" width="184" height="66" rx="9" fill="#172033" stroke="#475569" stroke-width="1.2"/>
+      <rect x="90" y="194" width="184" height="66" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#475569" stroke-width="1.2"/>
       <text x="102" y="216" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">ExchangeSimAgent</text>
       <text x="102" y="234" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">MoldUDP64 · udp:30100</text>
       <text x="102" y="249" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">NAK :30101 · Snap :30102</text>
@@ -100,7 +75,7 @@
 
     <!-- Node: FeedHandler -->
     <g filter="url(#cardShadow)">
-      <rect x="314" y="194" width="192" height="66" rx="9" fill="#172033" stroke="#FB923C" stroke-opacity="0.7" stroke-width="1.2"/>
+      <rect x="314" y="194" width="192" height="66" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#FB923C" stroke-opacity="0.72" stroke-width="1.2"/>
       <text x="326" y="216" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">FeedHandler</text>
       <text x="419" y="215" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Java/Rust</text>
       <text x="326" y="234" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">NAK + Live-Snapshot FSM</text>
@@ -109,7 +84,7 @@
 
     <!-- Node: HftProbe -->
     <g filter="url(#cardShadow)">
-      <rect x="90" y="302" width="184" height="68" rx="9" fill="#172033" stroke="#475569" stroke-width="1.2"/>
+      <rect x="90" y="302" width="184" height="68" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#475569" stroke-width="1.2"/>
       <text x="102" y="324" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">HftProbe</text>
       <text x="171" y="323" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Java/Rust</text>
       <text x="102" y="342" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">aeron:ipc (64m · /dev/shm)</text>
@@ -118,7 +93,7 @@
 
     <!-- Node: ArchivingMediaDriver / C aeronmd -->
     <g filter="url(#cardShadow)">
-      <rect x="314" y="302" width="192" height="68" rx="9" fill="#1C1917" stroke="#F97316" stroke-width="1.4"/>
+      <rect x="314" y="302" width="192" height="68" rx="9" fill="#1C1917" fill-opacity="0.92" stroke="#F97316" stroke-width="1.4"/>
       <text x="326" y="324" fill="#FFEDD5" font-family="Noto Sans, sans-serif" font-size="12.5" font-weight="700">Archive / C aeronmd</text>
       <text x="326" y="342" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">SourceLocation.LOCAL</text>
       <text x="326" y="357" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Records 1002 &amp; 2001</text>
@@ -126,7 +101,7 @@
 
     <!-- Node: BookBuilder -->
     <g filter="url(#cardShadow)">
-      <rect x="90" y="424" width="416" height="72" rx="9" fill="#172033" stroke="#FB923C" stroke-opacity="0.7" stroke-width="1.2"/>
+      <rect x="90" y="424" width="416" height="72" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#FB923C" stroke-opacity="0.72" stroke-width="1.2"/>
       <text x="104" y="447" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13.5" font-weight="700">BookBuilder</text>
       <text x="196" y="446" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Java / Rust · Bit-Exact Depth &amp; Full Hash</text>
       <text x="104" y="466" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10.5">ReplayMerge (manual MDC) · PersistentSubscription (IPC)</text>
@@ -134,26 +109,21 @@
     </g>
 
     <!-- Internal Hot-Plane Arrows -->
-    <!-- ExchangeSim -> FeedHandler -->
     <line x1="274" y1="227" x2="310" y2="227" stroke="#FB923C" stroke-width="1.6" marker-end="url(#arrowOrange)"/>
     <text x="294" y="218" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9" text-anchor="middle">UDP</text>
 
-    <!-- FeedHandler -> HftProbe (Stream 1001 IPC) -->
     <path d="M 358 260 L 358 280 L 182 280 L 182 298" fill="none" stroke="#FB923C" stroke-width="1.6" marker-end="url(#arrowOrange)"/>
-    <rect x="206" y="271" width="112" height="16" rx="4" fill="#0F172A"/>
+    <rect x="206" y="271" width="112" height="16" rx="4" fill="#0B1221" fill-opacity="0.92"/>
     <text x="262" y="282" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5" text-anchor="middle">Stream 1001 IPC</text>
 
-    <!-- FeedHandler -> Archive (Stream 1002 MDC) -->
     <line x1="436" y1="260" x2="436" y2="298" stroke="#FB923C" stroke-width="1.6" marker-end="url(#arrowOrange)"/>
-    <rect x="372" y="271" width="128" height="16" rx="4" fill="#0F172A"/>
+    <rect x="372" y="271" width="128" height="16" rx="4" fill="#0B1221" fill-opacity="0.92"/>
     <text x="436" y="282" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5" text-anchor="middle">1002 MDC g:101/0</text>
 
-    <!-- Archive -> BookBuilder (ReplayMerge) -->
     <line x1="364" y1="370" x2="364" y2="420" stroke="#FB923C" stroke-width="1.6" marker-end="url(#arrowOrange)"/>
     <text x="356" y="396" fill="#FDBA74" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5" text-anchor="end">ReplayMerge</text>
     <text x="356" y="408" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9" text-anchor="end">/ PersistentSub</text>
 
-    <!-- BookBuilder -> Archive (Stream 2001 IPC) -->
     <line x1="446" y1="424" x2="446" y2="374" stroke="#FACC15" stroke-width="1.6" marker-end="url(#arrowGold)"/>
     <text x="454" y="396" fill="#FEF08A" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">2001 IPC</text>
     <text x="454" y="408" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9">L1/L2 SBE</text>
@@ -161,76 +131,67 @@
 
   <!-- ================= PLANE 2: GOLDEN SEAM (x=562..834, w=272, y=132..516, h=384) ================= -->
   <g>
-    <rect x="562" y="132" width="272" height="384" rx="14" fill="#0F172A" fill-opacity="0.84" stroke="#EAB308" stroke-opacity="0.55" stroke-width="1.5"/>
-    <!-- Plane Header Bar -->
-    <path d="M 562 146 Q 562 132 576 132 L 820 132 Q 834 132 834 146 L 834 176 L 562 176 Z" fill="#EAB308" fill-opacity="0.14"/>
-    <line x1="562" y1="176" x2="834" y2="176" stroke="#EAB308" stroke-opacity="0.3" stroke-width="1"/>
+    <rect x="562" y="132" width="272" height="384" rx="14" fill="#0B1221" fill-opacity="0.76" stroke="#EAB308" stroke-opacity="0.6" stroke-width="1.5"/>
+    <path d="M 562 146 Q 562 132 576 132 L 820 132 Q 834 132 834 146 L 834 176 L 562 176 Z" fill="#EAB308" fill-opacity="0.15"/>
+    <line x1="562" y1="176" x2="834" y2="176" stroke="#EAB308" stroke-opacity="0.32" stroke-width="1"/>
     <text x="578" y="153" fill="#FACC15" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">2. GOLDEN SEAM</text>
     <text x="578" y="169" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Redpanda · 16 Partitions · Raw SBE</text>
 
-    <!-- Node: EgressBridgeAgent -->
     <g filter="url(#cardShadow)">
-      <rect x="580" y="194" width="236" height="76" rx="9" fill="#172033" stroke="#EAB308" stroke-opacity="0.75" stroke-width="1.3"/>
+      <rect x="580" y="194" width="236" height="76" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#EAB308" stroke-opacity="0.78" stroke-width="1.3"/>
       <text x="594" y="216" fill="#FEF9C3" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">EgressBridgeAgent</text>
       <text x="594" y="234" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Stream 2002 Live-Tail Replay</text>
       <text x="594" y="249" fill="#FDE047" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Action.ABORT · purgeSegments</text>
       <text x="594" y="263" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">acks=all · idempotence · lz4</text>
     </g>
 
-    <!-- Node: md.l2.updates.v1 -->
     <g filter="url(#cardShadow)">
-      <rect x="580" y="304" width="236" height="76" rx="9" fill="#1C1917" stroke="#EAB308" stroke-width="1.3"/>
+      <rect x="580" y="304" width="236" height="76" rx="9" fill="#1C1917" fill-opacity="0.92" stroke="#EAB308" stroke-width="1.3"/>
       <text x="594" y="326" fill="#FEF08A" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="12" font-weight="700">md.l2.updates.v1</text>
       <text x="594" y="344" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Partition: symbolId % 16</text>
       <text x="594" y="359" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Key: aeronPos || bookSeqNum</text>
       <text x="594" y="373" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Val: Raw SBE TopOfBook / L2</text>
     </g>
 
-    <!-- Node: orders.triggers.v1 -->
     <g filter="url(#cardShadow)">
-      <rect x="580" y="420" width="236" height="76" rx="9" fill="#1C1917" stroke="#EAB308" stroke-opacity="0.8" stroke-width="1.3"/>
+      <rect x="580" y="420" width="236" height="76" rx="9" fill="#1C1917" fill-opacity="0.92" stroke="#EAB308" stroke-opacity="0.82" stroke-width="1.3"/>
       <text x="594" y="442" fill="#FEF08A" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="12" font-weight="700">orders.triggers.v1</text>
       <text x="594" y="460" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Partition: symbolId % 16</text>
       <text x="594" y="475" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Key: order_id:source_book_seq</text>
       <text x="594" y="489" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Val: Raw SBE TriggerEvent</text>
     </g>
 
-    <!-- Internal Golden Seam Arrow -->
     <line x1="698" y1="270" x2="698" y2="300" stroke="#FACC15" stroke-width="1.6" marker-end="url(#arrowGold)"/>
     <text x="706" y="290" fill="#FDE047" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">max.block=50ms</text>
   </g>
 
   <!-- ================= PLANE 3: WARM PLANE (x=872..1208, w=336, y=132..516, h=384) ================= -->
   <g>
-    <rect x="872" y="132" width="336" height="384" rx="14" fill="#0F172A" fill-opacity="0.84" stroke="#06B6D4" stroke-opacity="0.55" stroke-width="1.5"/>
-    <!-- Plane Header Bar -->
-    <path d="M 872 146 Q 872 132 886 132 L 1194 132 Q 1208 132 1208 146 L 1208 176 L 872 176 Z" fill="#06B6D4" fill-opacity="0.14"/>
-    <line x1="872" y1="176" x2="1208" y2="176" stroke="#06B6D4" stroke-opacity="0.3" stroke-width="1"/>
+    <rect x="872" y="132" width="336" height="384" rx="14" fill="#0B1221" fill-opacity="0.76" stroke="#06B6D4" stroke-opacity="0.6" stroke-width="1.5"/>
+    <path d="M 872 146 Q 872 132 886 132 L 1194 132 Q 1208 132 1208 146 L 1208 176 L 872 176 Z" fill="#06B6D4" fill-opacity="0.15"/>
+    <line x1="872" y1="176" x2="1208" y2="176" stroke="#06B6D4" stroke-opacity="0.32" stroke-width="1"/>
     <text x="888" y="153" fill="#22D3EE" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" letter-spacing="0.6">3. WARM PLANE</text>
     <text x="1024" y="153" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10.5">Go 1.27 · franz-go</text>
     <text x="888" y="169" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Zero RxGo · Zero Channels · Lock-Free Shards</text>
 
-    <!-- Node: ConflatedTickerPlant (Top) -->
     <g filter="url(#cardShadow)">
-      <rect x="890" y="194" width="300" height="76" rx="9" fill="#172033" stroke="#06B6D4" stroke-opacity="0.7" stroke-width="1.2"/>
+      <rect x="890" y="194" width="300" height="76" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#06B6D4" stroke-opacity="0.72" stroke-width="1.2"/>
       <text x="904" y="216" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">ConflatedTickerPlant</text>
       <text x="904" y="234" fill="#A5F3FC" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">In-Place Quote Slots · O(clients × sym)</text>
       <text x="904" y="249" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Size-1 Non-Blocking Wakeup Signal</text>
       <text x="904" y="263" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Flat Heap · 0 allocs/op on Publish</text>
     </g>
 
-    <!-- Node: PartitionWorkerPool / PriceIndexedEngine (Middle) -->
     <g filter="url(#cardShadow)">
-      <rect x="890" y="298" width="300" height="88" rx="9" fill="#0B2230" stroke="#22D3EE" stroke-width="1.5"/>
+      <rect x="890" y="298" width="300" height="88" rx="9" fill="#0B2230" fill-opacity="0.94" stroke="#22D3EE" stroke-width="1.5"/>
       <text x="904" y="320" fill="#ECFEFF" font-family="Noto Sans, sans-serif" font-size="13.5" font-weight="700">PartitionWorkerPool</text>
       <text x="904" y="338" fill="#67E8F9" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10.5">1 Kafka Partition = 1 Goroutine</text>
       <text x="904" y="354" fill="#CBD5E1" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">PriceIndexedEngine · O(log M + K)</text>
       <text x="904" y="370" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9.5">Dual btree.BTreeG · Stop-Limit · OCO · Anchor</text>
     </g>
 
-    <!-- Node: MockOrderEdge (Bottom) -->
     <g filter="url(#cardShadow)">
-      <rect x="890" y="420" width="300" height="76" rx="9" fill="#172033" stroke="#06B6D4" stroke-opacity="0.7" stroke-width="1.2"/>
+      <rect x="890" y="420" width="300" height="76" rx="9" fill="#131C2E" fill-opacity="0.92" stroke="#06B6D4" stroke-opacity="0.72" stroke-width="1.2"/>
       <text x="904" y="442" fill="#F8FAFC" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700">MockOrderEdge</text>
       <text x="904" y="460" fill="#A5F3FC" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">Idempotent Trigger Dedup Store</text>
       <text x="904" y="475" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="10">seenKeys + One-Shot executedOrderID</text>
@@ -238,29 +199,24 @@
     </g>
   </g>
 
-  <!-- ================= CROSS-PLANE CONNECTORS (Zero Crossings) ================= -->
-  <!-- Hot Archive (x=506, y=336) -> Golden Seam EgressBridgeAgent (x=580, y=232) -->
+  <!-- ================= CROSS-PLANE CONNECTORS ================= -->
   <path d="M 506 336 L 543 336 L 543 232 L 576 232" fill="none" stroke="#FACC15" stroke-width="2" marker-end="url(#arrowGold)"/>
-  <rect x="527" y="274" width="32" height="16" rx="4" fill="#0B1120" stroke="#EAB308" stroke-opacity="0.4" stroke-width="0.8"/>
+  <rect x="527" y="274" width="32" height="16" rx="4" fill="#0B1120" stroke="#EAB308" stroke-opacity="0.45" stroke-width="0.8"/>
   <text x="543" y="285" fill="#FEF08A" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9" text-anchor="middle">2002</text>
 
-  <!-- Golden Seam md.l2.updates.v1 (x=816, y=342) -> Warm PartitionWorkerPool (x=890, y=342) -->
   <line x1="816" y1="342" x2="886" y2="342" stroke="#22D3EE" stroke-width="2" marker-end="url(#arrowCyan)"/>
 
-  <!-- Branch up from gutter (x=853, y=342) -> Warm ConflatedTickerPlant (x=890, y=232) -->
   <path d="M 853 342 L 853 232 L 886 232" fill="none" stroke="#22D3EE" stroke-width="1.8" marker-end="url(#arrowCyan)"/>
   <circle cx="853" cy="342" r="3" fill="#22D3EE"/>
 
-  <!-- Warm PartitionWorkerPool (x=964, y=386) -> Golden Seam orders.triggers.v1 (x=816, y=444) -->
   <path d="M 964 386 L 964 403 L 853 403 L 853 444 L 820 444" fill="none" stroke="#FACC15" stroke-width="1.8" marker-end="url(#arrowGold)"/>
-  <rect x="884" y="395" width="72" height="15" rx="3" fill="#0F172A"/>
+  <rect x="884" y="395" width="72" height="15" rx="3" fill="#0B1221" fill-opacity="0.92"/>
   <text x="920" y="406" fill="#FEF08A" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="9" text-anchor="middle">ProduceSync</text>
 
-  <!-- Golden Seam orders.triggers.v1 (x=816, y=468) -> Warm MockOrderEdge (x=890, y=468) -->
   <line x1="816" y1="468" x2="886" y2="468" stroke="#22D3EE" stroke-width="2" marker-end="url(#arrowCyan)"/>
 
-  <!-- ================= FOOTER BAR (Safe Zone: y=532..576) ================= -->
-  <rect x="72" y="534" width="1136" height="42" rx="9" fill="#0F172A" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.2"/>
+  <!-- ================= FOOTER BAR (Safe Zone: y=534..576) ================= -->
+  <rect x="72" y="534" width="1136" height="42" rx="9" fill="#0B1221" fill-opacity="0.86" stroke="#1E293B" stroke-width="1.2"/>
   <text x="90" y="559" fill="#94A3B8" font-family="JetBrainsMono Nerd Font, Noto Sans Mono, monospace" font-size="11">
     <tspan fill="#CBD5E1" font-weight="600">Shared Wire Contract:</tspan> schemas/sbe/marketdata.xml  ·  Java 25 · Rust (#![forbid(unsafe_code)]) · Go 1.27
   </text>
