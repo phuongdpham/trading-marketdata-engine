@@ -42,6 +42,9 @@ jobs:
         with:
           workspaces: hot-plane-rust -> target
 
+      - name: Install native linker libraries for Aeron C client
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends uuid-dev libbsd-dev
+
       - name: Clippy & test Rust Hot-Plane
         working-directory: hot-plane-rust
         run: |
